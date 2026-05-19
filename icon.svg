@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="90" fill="#080c14"/>
+  <rect x="36" y="36" width="440" height="440" rx="66" fill="#0d1420"/>
+  <!-- Accent line -->
+  <rect x="72" y="248" width="368" height="2" rx="1" fill="rgba(56,189,248,0.25)"/>
+  <!-- 鑑 -->
+  <text
+    x="256" y="210"
+    font-size="128"
+    text-anchor="middle"
+    font-family="'Hiragino Mincho ProN', 'Yu Mincho', serif"
+    fill="#38bdf8"
+    font-weight="600">鑑</text>
+  <!-- 定 -->
+  <text
+    x="256" y="360"
+    font-size="128"
+    text-anchor="middle"
+    font-family="'Hiragino Mincho ProN', 'Yu Mincho', serif"
+    fill="#a78bfa"
+    font-weight="600">定</text>
+</svg>

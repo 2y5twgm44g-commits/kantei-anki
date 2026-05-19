@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="鑑定スケジュール">
+  <meta name="theme-color" content="#080c14">
+  <title>鑑定理論 暗記スケジュール</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --bg:        #080c14;
+      --surface:   #0d1420;
+      --border:    rgba(255,255,255,0.07);
+      --text:      #cbd5e1;
+      --text-dim:  #64748b;
+      --blue:      #38bdf8;
+      --purple:    #a78bfa;
+      --orange:    #fb923c;
+      --pink:      #f472b6;
+      --green:     #22c55e;
+      --red:       #f87171;
+      --sat-blue:  #93c5fd;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', sans-serif;
+      min-height: 100vh;
+      padding-bottom: max(32px, env(safe-area-inset-bottom));
+    }
+
+    /* ── Header ── */
+    #header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(10,18,32,0.97);
+      backdrop-filter: saturate(180%) blur(16px);
+      -webkit-backdrop-filter: saturate(180%) blur(16px);
+      border-bottom: 1px solid rgba(56,189,248,0.13);
+      padding: max(52px, calc(env(safe-area-inset-top) + 12px)) 16px 12px;
+    }
+
+    .eyebrow {
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      color: var(--blue);
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+
+    h1 {
+      font-size: 15px;
+      font-weight: 700;
+      color: #f1f5f9;
+      margin-bottom: 11px;
+    }
+
+    /* Progress */
+    .prog-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--text-dim);
+      margin-bottom: 5px;
+    }
+    .prog-row span:last-child { color: var(--blue); }
+    .prog-bar {
+      height: 3px;
+      background: #1e293b;
+      border-radius: 3px;
+      overflow: hidden;
+      margin-bottom: 11px;
+    }
+    .prog-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--blue), var(--purple));
+      border-radius: 3px;
+      transition: width 0.3s ease;
+    }
+
+    /* Legend */
+    .legend {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+    .legend-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    /* Filter tabs */
+    .filters { display: flex; gap: 6px; }
+    .filter-btn {
+      padding: 4px 11px;
+      border-radius: 20px;
+      font-size: 11px;
+      cursor: pointer;
+      font-family: inherit;
+      border: 1px solid #1e293b;
+      background: transparent;
+      color: #475569;
+      transition: all 0.15s;
+    }
+    .filter-btn.active {
+      border-color: var(--blue);
+      background: rgba(56,189,248,0.14);
+      color: var(--blue);
+    }
+
+    /* ── Schedule ── */
+    #schedule {
+      padding: 12px 16px 0;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    .day-card {
+      margin-bottom: 9px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .day-card.is-today {
+      border-color: rgba(56,189,248,0.45);
+      background: rgba(56,189,248,0.03);
+    }
+    .day-card.is-past   { opacity: 0.82; }
+    .day-card.is-future { opacity: 0.62; }
+
+    .day-header {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      background: rgba(255,255,255,0.025);
+    }
+    .is-today .day-header { background: rgba(56,189,248,0.07); }
+
+    .day-date         { font-size: 13px; font-weight: 700; }
+    .day-date.is-today-color { color: var(--blue); }
+    .day-date.is-sun  { color: var(--red); }
+    .day-date.is-sat  { color: var(--sat-blue); }
+    .day-date.is-wkd  { color: #94a3b8; }
+
+    .today-badge {
+      font-size: 9px;
+      background: var(--blue);
+      color: #080c14;
+      padding: 1px 7px;
+      border-radius: 10px;
+      font-weight: 800;
+    }
+    .done-label { font-size: 10px; color: var(--green); }
+
+    .day-meta {
+      margin-left: auto;
+      display: flex;
+      gap: 6px;
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+    .day-meta .new-count { color: var(--blue); }
+
+    .day-tasks { padding: 5px 10px 8px; }
+
+    .task-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 2px;
+      cursor: pointer;
+      user-select: none;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .task-row:last-child  { border-bottom: none; }
+    .task-row:active      { opacity: 0.6; }
+
+    .cb {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      border: 1.5px solid;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 900;
+      color: #080c14;
+      transition: all 0.13s;
+    }
+
+    .type-badge {
+      font-size: 10px;
+      font-weight: 600;
+      border-radius: 4px;
+      padding: 1px 6px;
+      border: 1px solid;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .task-name { font-size: 13px; }
+    .task-name.done { color: #334155; text-decoration: line-through; }
+
+    .empty {
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 13px;
+      padding: 50px 0;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 11px;
+      color: #1e293b;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+
+<div id="header">
+  <div class="eyebrow">不動産鑑定士 · 鑑定理論</div>
+  <h1>暗記スケジュール</h1>
+  <div class="prog-row">
+    <span>全体進捗</span>
+    <span id="prog-text">0 / 0 件 (0%)</span>
+  </div>
+  <div class="prog-bar">
+    <div class="prog-fill" id="prog-fill" style="width:0%"></div>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#38bdf8"></div>新規学習</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#a78bfa"></div>復習① 翌日</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#fb923c"></div>復習② 7日後</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f472b6"></div>復習③ 21日後</div>
+  </div>
+  <div class="filters">
+    <button class="filter-btn" data-f="today">今日のみ</button>
+    <button class="filter-btn active" data-f="upcoming">今日以降</button>
+    <button class="filter-btn" data-f="all">全期間</button>
+  </div>
+</div>
+
+<div id="schedule"></div>
+
+<script>
+/* ── Data ── */
+const UNITS = [
+  {id:1,  name:"総論 第1章",                  learn:"2026-05-19"},
+  {id:2,  name:"総論 第2章",                  learn:"2026-05-20"},
+  {id:3,  name:"総論 第3章",                  learn:"2026-05-21"},
+  {id:4,  name:"総論 第4章",                  learn:"2026-05-22"},
+  {id:5,  name:"総論 第5章",                  learn:"2026-05-23"},
+  {id:6,  name:"総論 第6章",                  learn:"2026-05-24"},
+  {id:7,  name:"総論 第7章（価格）",          learn:"2026-05-25"},
+  {id:8,  name:"総論 第7章（賃料）",          learn:"2026-05-26"},
+  {id:9,  name:"総論 第8章",                  learn:"2026-05-27"},
+  {id:10, name:"総論 第9章",                  learn:"2026-05-28"},
+  {id:11, name:"各論 第1章",                  learn:"2026-05-29"},
+  {id:12, name:"各論 第2章",                  learn:"2026-05-30"},
+  {id:13, name:"各論 第3章",                  learn:"2026-05-31"},
+  {id:14, name:"留意事項 総論第1章",          learn:"2026-06-01"},
+  {id:15, name:"留意事項 総論第2章",          learn:"2026-06-02"},
+  {id:16, name:"留意事項 総論第3章",          learn:"2026-06-03"},
+  {id:17, name:"留意事項 総論第4章",          learn:"2026-06-04"},
+  {id:18, name:"留意事項 総論第5章",          learn:"2026-06-05"},
+  {id:19, name:"留意事項 総論第6章",          learn:"2026-06-06"},
+  {id:20, name:"留意事項 総論第7章（価格）",  learn:"2026-06-07"},
+  {id:21, name:"留意事項 総論第7章（賃料）",  learn:"2026-06-08"},
+  {id:22, name:"留意事項 総論第8章",          learn:"2026-06-09"},
+  {id:23, name:"留意事項 総論第9章",          learn:"2026-06-10"},
+  {id:24, name:"留意事項 各論第1章",          learn:"2026-06-11"},
+  {id:25, name:"留意事項 各論第2章",          learn:"2026-06-12"},
+  {id:26, name:"留意事項 各論第3章",          learn:"2026-06-13"},
+];
+
+const CFG = {
+  learn: {short:"新規", color:"#38bdf8", bg:"rgba(56,189,248,0.12)",  bd:"rgba(56,189,248,0.35)"},
+  r1:   {short:"復①",  color:"#a78bfa", bg:"rgba(167,139,250,0.12)", bd:"rgba(167,139,250,0.35)"},
+  r2:   {short:"復②",  color:"#fb923c", bg:"rgba(251,146,60,0.12)",  bd:"rgba(251,146,60,0.35)"},
+  r3:   {short:"復③",  color:"#f472b6", bg:"rgba(244,114,182,0.12)", bd:"rgba(244,114,182,0.35)"},
+};
+
+const WD = ["日","月","火","水","木","金","土"];
+
+/* ── Helpers ── */
+function addDays(str, n) {
+  const [y,m,d] = str.split("-").map(Number);
+  const dt = new Date(y, m-1, d);
+  dt.setDate(dt.getDate() + n);
+  return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}`;
+}
+
+function todayStr() {
+  const t = new Date();
+  return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`;
+}
+
+/* ── Build schedule ── */
+const SCHED = {};
+UNITS.forEach(u => {
+  [{o:0,t:"learn"},{o:1,t:"r1"},{o:7,t:"r2"},{o:21,t:"r3"}].forEach(({o,t}) => {
+    const d = addDays(u.learn, o);
+    if (!SCHED[d]) SCHED[d] = [];
+    SCHED[d].push({type:t, unit:u});
+  });
+});
+const ALL_DATES = Object.keys(SCHED).sort();
+const TOTAL = ALL_DATES.reduce((s,d) => s + SCHED[d].length, 0);
+
+/* ── State ── */
+let done = {};
+let filter = "upcoming";
+
+function load() {
+  try { const s = localStorage.getItem("kantei-v2"); if(s) done = JSON.parse(s); } catch(e){}
+}
+function save() {
+  try { localStorage.setItem("kantei-v2", JSON.stringify(done)); } catch(e){}
+}
+function key(date, uid, type) { return `${date}|${uid}|${type}`; }
+
+/* ── Render ── */
+function updateProgress() {
+  const count = Object.values(done).filter(Boolean).length;
+  const pct = Math.round((count / TOTAL) * 100);
+  document.getElementById("prog-text").textContent = `${count} / ${TOTAL} 件 (${pct}%)`;
+  document.getElementById("prog-fill").style.width = pct + "%";
+}
+
+function render() {
+  const today = todayStr();
+  const dates = ALL_DATES.filter(d =>
+    filter === "today"    ? d === today :
+    filter === "upcoming" ? d >= today  : true
+  );
+
+  const el = document.getElementById("schedule");
+
+  if (!dates.length) {
+    el.innerHTML = '<div class="empty">表示する日程がありません</div>';
+    updateProgress();
+    return;
+  }
+
+  let html = "";
+
+  dates.forEach(ds => {
+    const [y,m,d] = ds.split("-").map(Number);
+    const dt = new Date(y,m-1,d);
+    const wd = WD[dt.getDay()];
+    const isToday  = ds === today;
+    const isPast   = ds < today;
+    const isFuture = ds > today;
+    const tasks = SCHED[ds];
+    const allDone = tasks.every(t => done[key(ds, t.unit.id, t.type)]);
+
+    const cardCls = ["day-card", isToday?"is-today":isPast?"is-past":"is-future"].join(" ");
+    const dateCls = ["day-date", isToday?"is-today-color":wd==="日"?"is-sun":wd==="土"?"is-sat":"is-wkd"].join(" ");
+    const newN = tasks.filter(t=>t.type==="learn").length;
+    const revN = tasks.length - newN;
+
+    let rows = "";
+    tasks.forEach(task => {
+      const k = key(ds, task.unit.id, task.type);
+      const isDone = !!done[k];
+      const c = CFG[task.type];
+      rows += `
+        <div class="task-row" data-key="${k}">
+          <div class="cb" style="border-color:${isDone?c.color:c.bd};background:${isDone?c.color:"transparent"}">${isDone?"✓":""}</div>
+          <span class="type-badge" style="color:${c.color};background:${c.bg};border-color:${c.bd}">${c.short}</span>
+          <span class="task-name${isDone?" done":""}">${task.unit.name}</span>
+        </div>`;
+    });
+
+    html += `
+      <div class="${cardCls}">
+        <div class="day-header">
+          <span class="${dateCls}">${m}/${d}（${wd}）</span>
+          ${isToday ? '<span class="today-badge">TODAY</span>' : ""}
+          ${isPast && !isToday && allDone ? '<span class="done-label">✓ 完了</span>' : ""}
+          <div class="day-meta">
+            ${newN > 0 ? `<span class="new-count">新規×${newN}</span>` : ""}
+            ${revN > 0 ? `<span>復習×${revN}</span>` : ""}
+          </div>
+        </div>
+        <div class="day-tasks">${rows}</div>
+      </div>`;
+  });
+
+  if (filter === "all") html += '<p class="footer-note">全復習完了：2026年7月4日</p>';
+
+  el.innerHTML = html;
+  updateProgress();
+}
+
+/* ── Events ── */
+// Filter buttons
+document.querySelectorAll(".filter-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    filter = btn.dataset.f;
+    render();
+  });
+});
+
+// Task toggle – event delegation
+document.getElementById("schedule").addEventListener("click", e => {
+  const row = e.target.closest(".task-row");
+  if (!row) return;
+  const k = row.dataset.key;
+  done[k] = !done[k];
+  save();
+  render();
+});
+
+/* ── Service Worker ── */
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+
+/* ── Init ── */
+load();
+render();
+</script>
+</body>
+</html>
